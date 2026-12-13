@@ -27,7 +27,7 @@ repos:
         files: ^aiohomematic_config/.+/__init__\.py$
         pass_filenames: false
   - repo: https://github.com/charliermarsh/ruff-pre-commit
-    rev: v0.16.10
+    rev: v0.17.7
     hooks:
       - id: ruff
         args:
@@ -35,7 +35,7 @@ repos:
       - id: ruff-format
         files: ^((aiohomematic_config|script|tests)/.+)?[^/]+\.py$
   - repo: https://github.com/codespell-project/codespell
-    rev: v2.4.2
+    rev: v2.4.3
     hooks:
       - id: codespell
         args:
@@ -63,7 +63,7 @@ repos:
         args:
           - --branch=main
   - repo: https://github.com/adrienverge/yamllint.git
-    rev: v1.37.1
+    rev: v1.38.0
     hooks:
       - id: yamllint
   - repo: https://github.com/pre-commit/mirrors-prettier
@@ -73,7 +73,7 @@ repos:
         files: ^.+\.(md|json|ya?ml)$
         exclude: ^(tests/fixtures/)
   - repo: https://github.com/cdce8p/python-typing-update
-    rev: v0.7.3
+    rev: v0.9.0
     hooks:
       - id: python-typing-update
         stages: [manual]
