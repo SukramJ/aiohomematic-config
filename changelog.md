@@ -1,3 +1,9 @@
+# Version 2026.12.0 (2026-12-13)
+
+- Bump `aiohomematic` to `>=2026.12.5` in `requirements.txt`
+- The pre-commit hooks run the same ruff, codespell, yamllint and python-typing-update versions as
+  `requirements_test_pre_commit.txt`
+
 # Version 2026.11.1 (2026-11-05)
 
 - Bump `aiohomematic` to `>=2026.11.3` in `pyproject.toml` and `requirements.txt`
