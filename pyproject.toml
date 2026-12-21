@@ -9,7 +9,7 @@ license     = {text = "MIT License"}
 description = "Presentation-layer library for Homematic device configuration UI."
 readme      = "README.md"
 authors     = [
-    {name = "SukramJ", email = "sukramj@icloud.com"},
+    {name = "SukramJ", email = "me@sukramj.dev"},
 ]
 keywords    = ["home", "automation", "homematic", "configuration", "paramset"]
 classifiers = [
