@@ -5,6 +5,7 @@
   many texts are corrected
 - Bump `aiohomematic` to `>=2026.12.16` in `pyproject.toml` and `requirements.txt`. 2026.12.15
   does not accept this `openccu-data`
+- Bump `coverage` to `7.18.1` and `python-dotenv` to `1.2.5` in `requirements_test.txt`
 
 # Version 2026.12.0 (2026-12-13)
 
