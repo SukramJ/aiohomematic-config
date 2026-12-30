@@ -1,3 +1,12 @@
+# Version 2026.12.1 (2026-12-30)
+
+- Bump `openccu-data` to `>=2026.12.12` in `pyproject.toml` and `requirements.txt`. The link
+  profiles cover every sender type of a receiver, so profiles are found for more direct links, and
+  many texts are corrected
+- Bump `aiohomematic` to `>=2026.12.16` in `pyproject.toml` and `requirements.txt`. 2026.12.15
+  does not accept this `openccu-data`
+- Bump `coverage` to `7.18.1` and `python-dotenv` to `1.2.5` in `requirements_test.txt`
+
 # Version 2026.12.0 (2026-12-13)
 
 - Bump `aiohomematic` to `>=2026.12.5` in `requirements.txt`
