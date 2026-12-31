@@ -6,6 +6,7 @@
 - `ProfileStore` loads profiles for a channel type without a path only
 - The release is built from the tagged commit with pinned tools, after its tests have passed
 - Add a security policy
+- Bump `aiohomematic` to `>=2026.12.17` and `openccu-data` to `>=2026.12.14`
 
 # Version 2026.12.1 (2026-12-30)
 
