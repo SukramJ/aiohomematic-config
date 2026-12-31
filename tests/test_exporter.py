@@ -96,6 +96,31 @@ class TestImportConfiguration:
         assert imported.values["BOOST_TIME_PERIOD"] == 10
 
 
+class TestImportLimits:
+    """Test what an import refuses."""
+
+    @pytest.mark.parametrize("constant", ["NaN", "Infinity", "-Infinity"])
+    def test_constant_is_refused(self, constant: str) -> None:
+        """Test that a value that is no JSON number is refused."""
+        data = json.loads(
+            export_configuration(
+                device_address="X",
+                model="Y",
+                channel_address="X:1",
+                channel_type="Z",
+                paramset_key="MASTER",
+                values={"A": 1},
+            )
+        )
+        with pytest.raises(ValueError, match="not a number"):
+            import_configuration(json_data=json.dumps(data).replace('"A": 1', f'"A": {constant}'))
+
+    def test_deep_nesting_is_refused(self) -> None:
+        """Test that too deeply nested data raises the documented exception."""
+        with pytest.raises(ValueError, match="nested too deeply"):
+            import_configuration(json_data="[" * 200_000)
+
+
 class TestExportedConfiguration:
     """Test ExportedConfiguration model."""
 

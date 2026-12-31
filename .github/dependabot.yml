@@ -37,6 +37,13 @@ updates:
           - "pytest*"
           - "mypy"
           - "pylint"
+      # Group what builds the release (requirements_release.txt) together
+      release-tools:
+        patterns:
+          - "build"
+          - "packaging"
+          - "pyproject-hooks"
+          - "setuptools"
       # Group all production dependencies together
       prod-dependencies:
         patterns:

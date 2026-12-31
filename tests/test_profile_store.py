@@ -1,5 +1,9 @@
 """Tests for the ProfileStore."""
 
+import gzip
+import json
+from pathlib import Path
+
 import pytest
 
 from aiohomematic_config import ProfileStore
@@ -147,6 +151,27 @@ class TestGetProfiles:
             sender_channel_type="NONEXISTENT_SENDER",
         )
         assert profiles is None
+
+
+class TestChannelTypeAsFileName:
+    """Tests for the channel type, which becomes part of a file name."""
+
+    async def test_path_is_not_followed(self, tmp_path: Path) -> None:
+        """Test that a channel type with a path loads nothing from outside of the data."""
+        content = {"SENDER": {"profiles": [{"id": 1, "name": {"en": "x"}, "description": {"en": ""}}]}}
+        (tmp_path / "outside.json.gz").write_bytes(gzip.compress(json.dumps(content).encode()))
+        assert (
+            await ProfileStore().get_profiles(
+                receiver_channel_type=str(tmp_path / "outside"), sender_channel_type="SENDER"
+            )
+            is None
+        )
+
+    async def test_type_with_brackets_is_loaded(self) -> None:
+        """Test that a channel type with brackets still has its profiles."""
+        store = ProfileStore()
+        await store.get_profiles(receiver_channel_type="UNIVERSAL_LIGHT_RECEIVER_RGB(W)", sender_channel_type="KEY")
+        assert store._cache["UNIVERSAL_LIGHT_RECEIVER_RGB(W)"]
 
 
 class TestMatchActiveProfile:

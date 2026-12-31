@@ -31,6 +31,12 @@ class ExportedConfiguration(BaseModel):
 _EXPORT_VERSION: Final = "1.0"
 
 
+def _refuse_constant(value: str) -> None:  # kwonly: disable
+    """Refuse NaN and Infinity, which are not part of JSON and no value of a device."""
+    msg = f"Invalid configuration: {value} is not a number a device can take."
+    raise ValueError(msg)
+
+
 def export_configuration(
     *,
     device_address: str,
@@ -66,7 +72,11 @@ def import_configuration(*, json_data: str) -> ExportedConfiguration:
     Returns an ExportedConfiguration instance.
     Raises ValueError if the JSON is invalid or the version is unsupported.
     """
-    data = json.loads(json_data)
+    try:
+        data = json.loads(json_data, parse_constant=_refuse_constant)
+    except RecursionError as err:
+        msg = "Invalid configuration: nested too deeply."
+        raise ValueError(msg) from err
     if not isinstance(data, dict):
         msg = "Invalid configuration: expected a JSON object."
         raise TypeError(msg)

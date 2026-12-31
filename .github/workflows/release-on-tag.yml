@@ -1,45 +1,138 @@
-name: Create Release
-
+name: "Release: Create from Tag"
+# Runs for CalVer tags; one without a changelog section fails.
+#
+# `verify` checks out and tests the tagged tree with a read-only token that is
+# not kept in .git/config. `create_release` holds the write token and runs no
+# repository code. `dispatch_publish` runs after it on its own, so it can be
+# re-run without creating the release again. No job restores a pip cache, so
+# nothing a pull request's run wrote can reach the tagged tree.
+# yamllint disable-line rule:truthy
 on:
   push:
     tags:
-      - "**"
+      - "20[0-9][0-9].*"
+
+permissions: {}
+
+# One concurrent release per tag — re-pushing the same tag overrides the
+# previous in-flight run instead of racing it.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  release:
+  verify:
+    if: github.repository == 'SukramJ/aiohomematic-config'
+    name: Verify the tagged tree (${{ github.ref_name }})
     runs-on: ubuntu-latest
-    if: github.repository_owner == 'SukramJ'
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          # Full history, so origin/main is there for the ancestry check.
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Only a commit on main is released: a tag put on a branch commit by
+      # mistake would otherwise be published, and PyPI takes a version once.
+      - name: Require the tagged commit on main
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::${GITHUB_REF_NAME} (${GITHUB_SHA}) is not on main"
+            exit 1
+          fi
+
+      # VERSION is read as text; importing the package would run its code.
+      - name: Require the tag to equal VERSION
+        run: |
+          VERSION="$(sed -n 's/^VERSION: Final = "\(.*\)"$/\1/p' aiohomematic_config/const.py)"
+          if [ "$GITHUB_REF_NAME" != "$VERSION" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME}, but aiohomematic_config/const.py says '${VERSION}'"
+            exit 1
+          fi
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.14"
+
+      # The same steps as in test-run.yaml.
+      - name: Install dependencies
+        run: python -m pip install -r requirements_test.txt
+
+      - name: Test the tagged tree
+        run: pytest tests/
+
+  create_release:
+    name: Create GitHub Release (${{ github.ref_name }})
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v6
-      - name: Extract version
-        id: version
-        run: echo "version=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
-      - name: Extract release notes
-        id: notes
-        run: |
-          VERSION="${{ steps.version.outputs.version }}"
-          NOTES=$(awk "/^# Version ${VERSION}/{flag=1; next} /^# Version /{flag=0} flag" changelog.md)
-          PREV=$(awk "/^# Version /{if(seen) {print \$3; exit} if(\$3==\"${VERSION}\") seen=1}" changelog.md)
-          if [ -n "$PREV" ]; then
-            NOTES="${NOTES}
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          # The release step gets the token through env; nothing after the
+          # checkout needs it in .git/config.
+          persist-credentials: false
 
-          **Full Changelog**: https://github.com/${{ github.repository }}/compare/${PREV}...${VERSION}"
+      # The release body is the section of changelog.md without its heading
+      # "# Version <version> (<date>)", plus a link to the comparison with the
+      # version of the next heading. A tag without a section fails.
+      - name: Extract release notes from changelog.md
+        run: |
+          set -euo pipefail
+          VERSION="$GITHUB_REF_NAME"
+          # Exact-string match, not regex: a "." in the version must stay a
+          # literal dot. index($0, hdr) == 1 checks a literal prefix.
+          awk -v hdr="# Version ${VERSION} (" '
+            index($0, hdr) == 1 { found = 1; next }
+            found && index($0, "# Version ") == 1 { exit }
+            found { print }
+          ' changelog.md > RELEASE_NOTES.md
+          if ! grep -q '[^[:space:]]' RELEASE_NOTES.md; then
+            echo "::error::changelog.md has no section '# Version ${VERSION} (<date>)'"
+            exit 1
           fi
-          {
-            echo "notes<<NOTES_EOF"
-            echo "$NOTES"
-            echo "NOTES_EOF"
-          } >> "$GITHUB_OUTPUT"
-      - name: Create release
-        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3
-        with:
-          tag_name: ${{ steps.version.outputs.version }}
-          name: ${{ steps.version.outputs.version }}
-          body: ${{ steps.notes.outputs.notes }}
-      - name: Trigger publish
-        uses: peter-evans/repository-dispatch@28959ce8df70de7be546dd1250a005dd32156697
-        with:
-          event-type: publish
-          client-payload: '{"tag": "${{ steps.version.outputs.version }}"}'
+          PREV_VERSION="$(awk -v hdr="# Version ${VERSION} (" '
+            index($0, hdr) == 1 { found = 1; next }
+            found && index($0, "# Version ") == 1 { print $3; exit }
+          ' changelog.md)"
+          if [ -n "$PREV_VERSION" ]; then
+            printf '\n**Full Changelog**: https://github.com/%s/compare/%s...%s\n' \
+              "$GITHUB_REPOSITORY" "$PREV_VERSION" "$VERSION" >> RELEASE_NOTES.md
+          fi
+          echo "== RELEASE_NOTES.md =="
+          cat RELEASE_NOTES.md
+
+      # The GitHub CLI on the runner image creates the release, not a
+      # third-party action, so only GitHub's own code holds the write token.
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --title "$GITHUB_REF_NAME" --notes-file RELEASE_NOTES.md
+
+  # A release made with GITHUB_TOKEN starts no workflow, so python-publish.yml
+  # is started by a dispatch.
+  dispatch_publish:
+    name: Start the PyPI publication
+    needs: create_release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write  # required for a repository_dispatch
+    steps:
+      - name: Trigger python-publish workflow via repository_dispatch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api --method POST "repos/${GITHUB_REPOSITORY}/dispatches" \
+            -f event_type=release-on-tag-succeeded \
+            -f "client_payload[tag]=${GITHUB_REF_NAME}"

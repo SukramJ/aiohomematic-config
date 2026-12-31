@@ -2,6 +2,7 @@
 
 from dataclasses import FrozenInstanceError
 
+from aiohomematic.const import ParameterType
 import pytest
 
 from aiohomematic_config import ConfigChangeEntry, ConfigChangeLog, build_change_diff
@@ -55,6 +56,24 @@ class TestBuildChangeDiff:
             new_values={"A": 1},
         )
         assert result == {}
+
+
+class TestTextsInChangeDiff:
+    """Tests for texts in the change diff, which can be codes."""
+
+    def test_option_with_descriptions(self) -> None:
+        """Test that the name of an option stays when the descriptions name the type."""
+        result = build_change_diff(
+            old_values={"MODE": "OFF", "CODE": "1234"},
+            new_values={"MODE": "ON", "CODE": "5678"},
+            descriptions={"MODE": {"TYPE": ParameterType.ENUM}, "CODE": {"TYPE": ParameterType.STRING}},
+        )
+        assert result == {"MODE": {"old": "OFF", "new": "ON"}, "CODE": {"old": "***", "new": "***"}}
+
+    def test_text_without_descriptions(self) -> None:
+        """Test that a changed text is reported without its content."""
+        result = build_change_diff(old_values={"CODE": "1234"}, new_values={"CODE": "5678", "NEW": ["a"]})
+        assert result == {"CODE": {"old": "***", "new": "***"}, "NEW": {"old": None, "new": "***"}}
 
 
 class TestConfigChangeEntry:
