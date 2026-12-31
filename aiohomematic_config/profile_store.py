@@ -6,11 +6,16 @@ import html
 from importlib.resources import files
 import json
 import math
-from typing import Any
+import re
+from typing import Any, Final
 from urllib.parse import unquote
 
 from aiohomematic_config.const import DEFAULT_LOCALE
 from aiohomematic_config.profile_data import ChannelProfileSet, ProfileDef, ProfileParamConstraint, ResolvedProfile
+
+# A channel type comes from the backend and becomes part of a file name. It can contain brackets,
+# e.g. UNIVERSAL_LIGHT_RECEIVER_RGB(W), but no path.
+_CHANNEL_TYPE_PATTERN: Final = re.compile(r"[^/\\\0]{1,64}")
 
 
 def _load_receiver_type_aliases() -> dict[str, str]:
@@ -109,6 +114,8 @@ def _load_receiver_profiles(
     receiver_channel_type: str,
 ) -> dict[str, ChannelProfileSet]:
     """Load all sender profiles for a receiver type from the openccu-data package."""
+    if not _CHANNEL_TYPE_PATTERN.fullmatch(receiver_channel_type):
+        return {}
     try:
         data_file = files("openccu_data.data.profiles").joinpath(f"{receiver_channel_type}.json.gz")
         raw = json.loads(gzip.decompress(data_file.read_bytes()).decode("utf-8"))

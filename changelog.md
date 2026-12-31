@@ -1,3 +1,12 @@
+# Version 2026.12.2 (2026-12-31)
+
+- `build_change_diff` shows a changed text as `***`, because a text can be a code. With the new parameter
+  `descriptions` the names of options (type ENUM) stay
+- `import_configuration` refuses `NaN` and `Infinity`, and raises a `ValueError` for data that is nested too deeply
+- `ProfileStore` loads profiles for a channel type without a path only
+- The release is built from the tagged commit with pinned tools, after its tests have passed
+- Add a security policy
+
 # Version 2026.12.1 (2026-12-30)
 
 - Bump `openccu-data` to `>=2026.12.12` in `pyproject.toml` and `requirements.txt`. The link

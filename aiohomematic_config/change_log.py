@@ -1,23 +1,43 @@
 """Configuration change log for tracking paramset modifications."""
 
+from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from typing import Any, Final
 
+from aiohomematic.const import ParameterData, ParameterType
+
 DEFAULT_MAX_ENTRIES: Final = 500
+# Stands for a text in a change diff
+HIDDEN_VALUE: Final = "***"
 
 
 def build_change_diff(
     *,
     old_values: dict[str, Any],
     new_values: dict[str, Any],
+    descriptions: Mapping[str, ParameterData] | None = None,
 ) -> dict[str, dict[str, Any]]:
-    """Build a change diff between old and new paramset values."""
+    """
+    Build a change diff between old and new paramset values.
+
+    A text can be a code, so the diff only shows that it was changed. The name of an option
+    (type ENUM) stays, which needs the descriptions of the paramset.
+    """
     changes: dict[str, dict[str, Any]] = {}
     for param, new_val in new_values.items():
         if (old_val := old_values.get(param)) != new_val:
-            changes[param] = {"old": old_val, "new": new_val}
+            is_option = (descriptions or {}).get(param, {}).get("TYPE") == ParameterType.ENUM
+            changes[param] = {
+                "old": _get_loggable_value(value=old_val, is_option=is_option),
+                "new": _get_loggable_value(value=new_val, is_option=is_option),
+            }
     return changes
+
+
+def _get_loggable_value(*, value: Any, is_option: bool) -> Any:
+    """Return numbers, switching states and options as they are, and a mark for everything else."""
+    return value if is_option or value is None or isinstance(value, bool | int | float) else HIDDEN_VALUE
 
 
 @dataclass(frozen=True, slots=True)

@@ -210,6 +210,7 @@ diff = build_change_diff(
     new_values={"TEMPERATURE_OFFSET": 1.5},
 )
 # -> {"TEMPERATURE_OFFSET": {"old": 0.0, "new": 1.5}}
+# A text can be a code and is shown as "***". With descriptions=... the names of options stay.
 
 # Record a change
 entry = log.add(
