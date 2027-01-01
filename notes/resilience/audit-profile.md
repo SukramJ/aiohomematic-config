@@ -73,7 +73,7 @@ Lower limits of both packages are in `pyproject.toml`; homematicip_local pins ex
 
 ## Slices
 
-| #   | Slice (event, process)                                                     | Files                                            | Catalogue topics | Last audit |
-| --- | -------------------------------------------------------------------------- | ------------------------------------------------ | ---------------- | ---------- |
-| 1   | Update and way back: history, exported files, versions of the dependencies | `change_log.py`, `exporter.py`, `pyproject.toml` | A, B, C          | -          |
-| 2   | Long run in Home Assistant: sessions, caches, damaged or missing data      | the other modules of `aiohomematic_config/`      | C, E, F, G, M    | -          |
+| #   | Slice (event, process)                                                     | Files                                            | Catalogue topics | Last audit           |
+| --- | -------------------------------------------------------------------------- | ------------------------------------------------ | ---------------- | -------------------- |
+| 1   | Update and way back: history, exported files, versions of the dependencies | `change_log.py`, `exporter.py`, `pyproject.toml` | A, B, C          | 2027-01-01, a43c9f30 |
+| 2   | Long run in Home Assistant: sessions, caches, damaged or missing data      | the other modules of `aiohomematic_config/`      | C, E, F, G, M    | 2027-01-01, a43c9f30 |
