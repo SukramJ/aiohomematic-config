@@ -16,7 +16,7 @@ def get_usable_description(*, raw: Any) -> ParameterData | None:
     """
     Return a description this library can work with, or None if it does not say what the parameter is.
 
-    The description of a LINK paramset reaches this library as the backend has sent it. One
+    aiohomematic passes the description of a LINK paramset on as the backend has sent it. One
     parameter must not cost all the others.
     """
     if (
