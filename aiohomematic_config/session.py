@@ -17,7 +17,6 @@ from aiohomematic.const import SCHEDULE_PATTERN, SCHEDULER_PROFILE_PATTERN, Para
 from aiohomematic.parameter_tools import (
     ParamsetChange,
     ValidationResult,
-    coerce_value,
     diff_paramset,
     is_parameter_internal,
     is_parameter_visible,
@@ -26,8 +25,10 @@ from aiohomematic.parameter_tools import (
     validate_paramset,
 )
 
+from aiohomematic_config.descriptions import get_comparable, get_usable_description
+
 # Undo steps a session keeps. Without a limit a page that stays open makes it grow without end
-MAX_UNDO_STEPS: Final = 1000
+_MAX_UNDO_STEPS: Final = 1000
 
 # Stands for the value of a parameter the device has not reported
 _ABSENT: Final = object()
@@ -99,7 +100,8 @@ class ConfigSession:
             baseline=self._initial_values,
             current=self._current_values,
         )
-        return result
+        changes = self.get_changes()
+        return {param: change for param, change in result.items() if param in changes}
 
     def get_changes(self) -> dict[str, Any]:
         """
@@ -134,11 +136,15 @@ class ConfigSession:
         """
         Reset the values to their DEFAULT from parameter descriptions.
 
-        Only parameters a form shows and a user can change are reset. Schedules are kept: they
+        Only visible parameters a user can change are reset. Schedules are kept: they
         belong to the same paramset, but have their own editor.
         """
-        for param, pd in self._descriptions.items():
-            if (default := pd.get("DEFAULT")) is None or param not in self._current_values:
+        for param, raw_pd in self._descriptions.items():
+            if (
+                param not in self._current_values
+                or (pd := get_usable_description(raw=raw_pd)) is None
+                or (default := pd.get("DEFAULT")) is None
+            ):
                 continue
             if (
                 not is_parameter_writable(parameter_data=pd)
@@ -148,7 +154,7 @@ class ConfigSession:
             ):
                 continue
             # An option is given by its name or by its index
-            if coerce_value(parameter_data=pd, value=default) != coerce_value(
+            if get_comparable(parameter_data=pd, value=default) != get_comparable(
                 parameter_data=pd, value=self._current_values[param]
             ):
                 self.set(parameter=param, value=default)
@@ -159,11 +165,11 @@ class ConfigSession:
 
         Clears the redo stack since the user has diverged from the redo path.
         """
-        if self._current_values.get(parameter) == value:
+        if _is_equal(a=self._current_values.get(parameter), b=value):
             return
         old_value = self._current_values.get(parameter, _ABSENT)
         self._undo_stack.append(_UndoEntry(parameter=parameter, old_value=old_value, new_value=value))
-        del self._undo_stack[:-MAX_UNDO_STEPS]
+        del self._undo_stack[:-_MAX_UNDO_STEPS]
         self._redo_stack.clear()
         self._current_values[parameter] = value
 

@@ -209,6 +209,30 @@ def test_session_reset_to_defaults_leaves_the_rest_alone() -> None:
     assert session.get_changes() == {"SHOWN": 1.0}
 
 
+def test_session_reset_to_defaults_with_odd_data() -> None:
+    """One parameter that cannot be reset does not keep the others from it."""
+    session = ConfigSession(
+        descriptions={
+            "TEXT_FLAGS": _description(FLAGS="1"),
+            "NO_FLAGS": _description(FLAGS=None),
+            "NAN": _description(TYPE=ParameterType.INTEGER, DEFAULT=1),
+            "FRACTION": _description(TYPE=ParameterType.INTEGER, DEFAULT=1),
+            "GOOD": _description(),
+        },
+        initial_values={"TEXT_FLAGS": 5.0, "NO_FLAGS": 5.0, "NAN": math.nan, "FRACTION": 1.9, "GOOD": 5.0},
+    )
+    session.reset_to_defaults()
+    assert session.get_changes() == {"NAN": 1, "FRACTION": 1, "GOOD": 1.0}
+
+
+def test_session_set_nan_again() -> None:
+    """Setting a value that is no number once more is no change either."""
+    session = ConfigSession(descriptions={"P": _description()}, initial_values={"P": math.nan})
+    session.set(parameter="P", value=math.nan)
+    assert not session.can_undo
+    assert session.get_changed_parameters() == {}
+
+
 def test_session_undo_steps_are_limited() -> None:
     """The steps of a session that stays open do not grow without end."""
     session = ConfigSession(descriptions={"P": _description()}, initial_values={"P": 0})

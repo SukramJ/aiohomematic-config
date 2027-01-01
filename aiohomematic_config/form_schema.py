@@ -9,7 +9,7 @@ Public API of this module is defined by __all__.
 
 from collections.abc import Mapping
 import inspect
-from typing import Any, cast
+from typing import Any
 
 from aiohomematic.ccu_translations import (
     get_channel_type_translation,
@@ -29,7 +29,6 @@ from aiohomematic.easymode_data import (
     get_option_preset,
 )
 from aiohomematic.parameter_tools import (
-    coerce_value,
     get_parameter_step,
     is_parameter_internal,
     is_parameter_readable,
@@ -39,6 +38,7 @@ from aiohomematic.parameter_tools import (
 from pydantic import BaseModel
 
 from aiohomematic_config.const import DEFAULT_LOCALE
+from aiohomematic_config.descriptions import get_comparable, get_usable_description
 from aiohomematic_config.grouping import ParameterGrouper
 from aiohomematic_config.labels import LabelResolver
 from aiohomematic_config.link_param_metadata import classify_link_parameter, get_time_presets
@@ -211,7 +211,7 @@ class FormSchemaGenerator:
         visible_params: dict[str, ParameterData] = {
             param_id: pd
             for param_id, raw_pd in descriptions.items()
-            if (pd := _get_usable_description(raw=raw_pd)) is not None
+            if (pd := get_usable_description(raw=raw_pd)) is not None
             and is_parameter_visible(parameter_data=pd)
             and not is_parameter_internal(parameter_data=pd)
             and (is_parameter_readable(parameter_data=pd) or is_parameter_writable(parameter_data=pd))
@@ -256,8 +256,8 @@ class FormSchemaGenerator:
                 modified = (
                     current is not None
                     and default is not None
-                    and _get_comparable(parameter_data=pd, value=current)
-                    != _get_comparable(parameter_data=pd, value=default)
+                    and get_comparable(parameter_data=pd, value=current)
+                    != get_comparable(parameter_data=pd, value=default)
                 )
                 param_type = pd.get("TYPE", ParameterType.EMPTY)
 
@@ -532,35 +532,6 @@ class FormSchemaGenerator:
                     "invert": True,
                 }
                 break
-
-
-def _get_usable_description(*, raw: Any) -> ParameterData | None:
-    """
-    Return a description the form can work with, or None if it does not say what the parameter is.
-
-    The description of a LINK paramset reaches this library as the backend has sent it. One
-    parameter must not cost the form of all the others.
-    """
-    if (
-        not isinstance(raw, Mapping)
-        or not isinstance(raw.get("FLAGS", 0), int)
-        or not isinstance(raw.get("OPERATIONS", 0), int)
-    ):
-        return None
-    usable = dict(raw)
-    if not isinstance(usable.get("UNIT", ""), str):
-        usable["UNIT"] = ""
-    if isinstance(value_list := usable.pop("VALUE_LIST", None), list | tuple):
-        # The position is the value of an option, so none is left out
-        usable["VALUE_LIST"] = ["" if option is None else str(option) for option in value_list]
-    return cast(ParameterData, usable)
-
-
-def _get_comparable(*, parameter_data: ParameterData, value: Any) -> Any:
-    """Return the index of an option, which backends give by name or by index, and other values as they are."""
-    if parameter_data.get("TYPE") == ParameterType.ENUM:
-        return coerce_value(parameter_data=parameter_data, value=value)
-    return value
 
 
 def _humanize_value(*, value: str) -> str:
