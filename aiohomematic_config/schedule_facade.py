@@ -89,7 +89,7 @@ async def get_climate_schedule(
     """Return climate schedule data for a device."""
     if (wp_dp := device.climate_week_profile_data_point) is None:
         msg = f"Device {device.name} does not support climate schedules"
-        raise TypeError(msg)
+        raise ValueError(msg)
 
     schedule_profile = ScheduleProfile(profile) if profile else wp_dp.current_schedule_profile
     schedule_data = await wp_dp.get_schedule_profile(
@@ -119,7 +119,7 @@ async def set_climate_schedule_weekday(
     """Set climate schedule weekday data."""
     if (wp_dp := device.climate_week_profile_data_point) is None:
         msg = f"Device {device.name} does not support climate schedules"
-        raise TypeError(msg)
+        raise ValueError(msg)
 
     weekday_data = ClimateWeekdaySchedule(
         base_temperature=base_temperature,
@@ -140,7 +140,7 @@ def set_climate_active_profile(
     """Set the active climate schedule profile."""
     if (wp_dp := device.climate_week_profile_data_point) is None:
         msg = f"Device {device.name} does not support climate schedules"
-        raise TypeError(msg)
+        raise ValueError(msg)
 
     wp_dp.set_current_schedule_profile(profile=ScheduleProfile(profile))
 

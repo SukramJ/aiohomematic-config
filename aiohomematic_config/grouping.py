@@ -8,7 +8,7 @@ Public API of this module is defined by __all__.
 """
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import inspect
 import re
 from typing import Final
@@ -77,6 +77,9 @@ _GROUP_DEFINITIONS: Final[tuple[tuple[str, str, tuple[str, ...]], ...]] = (
         (r"STATUSINFO_.*", r"STATUS_.*"),
     ),
 )
+
+# A longer form without groups from the CCU WebUI is divided by topic
+_MAX_SINGLE_GROUP: Final = 10
 
 # Section title translations keyed by locale then group_id.
 _SECTION_TITLES: Final[dict[str, dict[str, str]]] = {
@@ -220,12 +223,21 @@ class ParameterGrouper:
             if groups:
                 return tuple(groups)
 
-        # Fallback: use parameter_order for sorting within a single group
+        # Fallback: use parameter_order for sorting, within a single group or the sections of a long form
         ordered_params = [p for p in st_meta.parameter_order if p in available]
         # Add remaining params not in the order list
         remaining = sorted(available - set(ordered_params))
         if not (all_params := ordered_params + remaining):
             return None
+
+        if len(all_params) > _MAX_SINGLE_GROUP:
+            sections = self._groups_from_patterns(descriptions=descriptions)
+            if len(sections) > 1:
+                position = {param: index for index, param in enumerate(all_params)}
+                return tuple(
+                    replace(section, parameters=tuple(sorted(section.parameters, key=position.__getitem__)))
+                    for section in sections
+                )
 
         return (
             ParameterGroup(

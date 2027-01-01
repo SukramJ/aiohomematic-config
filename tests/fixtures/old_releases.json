@@ -1,0 +1,63 @@
+{
+  "_origin": "Written by the released code of each version: export_configuration, and ConfigChangeLog.add with build_change_diff, where the version has them. The module of the tag was run with Python 3.14 on 2027-01-01.",
+  "releases": {
+    "2026.2.1": {
+      "export": "{\n  \"version\": \"1.0\",\n  \"exported_at\": \"2027-01-01T13:39:52.046578+00:00\",\n  \"device_address\": \"VCU1\",\n  \"device_type\": \"M\",\n  \"channel_address\": \"VCU1:1\",\n  \"channel_type\": \"T\",\n  \"paramset_key\": \"MASTER\",\n  \"values\": {\n    \"A\": 1,\n    \"B\": 1.5,\n    \"C\": true,\n    \"D\": \"x\",\n    \"E\": null\n  }\n}",
+      "log": null
+    },
+    "2026.2.2": {
+      "export": "{\n  \"version\": \"1.0\",\n  \"exported_at\": \"2027-01-01T13:39:52.689000+00:00\",\n  \"device_address\": \"VCU1\",\n  \"model\": \"M\",\n  \"channel_address\": \"VCU1:1\",\n  \"channel_type\": \"T\",\n  \"paramset_key\": \"MASTER\",\n  \"values\": {\n    \"A\": 1,\n    \"B\": 1.5,\n    \"C\": true,\n    \"D\": \"x\",\n    \"E\": null\n  }\n}",
+      "log": null
+    },
+    "2026.2.6": {
+      "export": "{\n  \"version\": \"1.0\",\n  \"exported_at\": \"2027-01-01T13:39:55.127222+00:00\",\n  \"device_address\": \"VCU1\",\n  \"model\": \"M\",\n  \"channel_address\": \"VCU1:1\",\n  \"channel_type\": \"T\",\n  \"paramset_key\": \"MASTER\",\n  \"values\": {\n    \"A\": 1,\n    \"B\": 1.5,\n    \"C\": true,\n    \"D\": \"x\",\n    \"E\": null\n  }\n}",
+      "log": [
+        {
+          "timestamp": "2027-01-01T13:39:55.127279+00:00",
+          "entry_id": "e",
+          "interface_id": "i",
+          "channel_address": "VCU1:1",
+          "device_name": "n",
+          "device_model": "M",
+          "paramset_key": "MASTER",
+          "changes": {
+            "A": {
+              "old": 1,
+              "new": 2
+            },
+            "D": {
+              "old": "x",
+              "new": "y"
+            }
+          },
+          "source": "manual"
+        }
+      ]
+    },
+    "2026.12.1": {
+      "export": "{\n  \"version\": \"1.0\",\n  \"exported_at\": \"2027-01-01T13:40:13.706289+00:00\",\n  \"device_address\": \"VCU1\",\n  \"model\": \"M\",\n  \"channel_address\": \"VCU1:1\",\n  \"channel_type\": \"T\",\n  \"paramset_key\": \"MASTER\",\n  \"values\": {\n    \"A\": 1,\n    \"B\": 1.5,\n    \"C\": true,\n    \"D\": \"x\",\n    \"E\": null\n  }\n}",
+      "log": [
+        {
+          "timestamp": "2027-01-01T13:40:13.706347+00:00",
+          "entry_id": "e",
+          "interface_id": "i",
+          "channel_address": "VCU1:1",
+          "device_name": "n",
+          "device_model": "M",
+          "paramset_key": "MASTER",
+          "changes": {
+            "A": {
+              "old": 1,
+              "new": 2
+            },
+            "D": {
+              "old": "x",
+              "new": "y"
+            }
+          },
+          "source": "manual"
+        }
+      ]
+    }
+  }
+}

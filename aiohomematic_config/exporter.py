@@ -29,6 +29,8 @@ class ExportedConfiguration(BaseModel):
 
 
 _EXPORT_VERSION: Final = "1.0"
+# Name of the field model in files of release 2026.2.1, which carry the same version
+_FORMER_MODEL_KEY: Final = "device_type"
 
 
 def _refuse_constant(value: str) -> None:  # kwonly: disable
@@ -84,6 +86,9 @@ def import_configuration(*, json_data: str) -> ExportedConfiguration:
     if (version := data.get("version", "")) != _EXPORT_VERSION:
         msg = f"Unsupported configuration version: {version!r} (expected {_EXPORT_VERSION!r})."
         raise ValueError(msg)
+
+    if "model" not in data and _FORMER_MODEL_KEY in data:
+        data["model"] = data[_FORMER_MODEL_KEY]
 
     return ExportedConfiguration.model_validate(data)
 

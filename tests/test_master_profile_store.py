@@ -231,7 +231,7 @@ class TestMasterProfileStoreMatchActiveProfile:
             MasterProfileDef(
                 id=1,
                 name_key="P1",
-                params={"MISSING": _fixed(42)},
+                params={"MISSING": _fixed(42), "PRESENT": _fixed(1)},
             ),
         )
         meta = _make_channel_metadata(sender_type="SENDER", profiles=profiles)
@@ -240,11 +240,15 @@ class TestMasterProfileStoreMatchActiveProfile:
             result = store.match_active_profile(
                 channel_type="TEST",
                 sender_type="SENDER",
+                current_values={"PRESENT": 1},
+            )
+            nothing_to_compare = store.match_active_profile(
+                channel_type="TEST",
+                sender_type="SENDER",
                 current_values={},
             )
-        # No fixed constraints matched (score=0), but also no mismatch
-        # so it should still score 0, matching expert (best_score starts at -1)
         assert result == 1
+        assert nothing_to_compare == 0
 
     def test_most_specific_profile_wins(self) -> None:
         profiles = (

@@ -10,16 +10,28 @@ Public API of this module is defined by __all__.
 from collections.abc import Mapping
 from dataclasses import dataclass
 import inspect
+import math
 from typing import Any, Final
 
-from aiohomematic.const import ParameterData
+from aiohomematic.const import SCHEDULE_PATTERN, SCHEDULER_PROFILE_PATTERN, ParameterData
 from aiohomematic.parameter_tools import (
     ParamsetChange,
     ValidationResult,
     diff_paramset,
+    is_parameter_internal,
+    is_parameter_visible,
+    is_parameter_writable,
     validate_cross_parameters,
     validate_paramset,
 )
+
+from aiohomematic_config.descriptions import get_comparable, get_usable_description
+
+# Undo steps a session keeps. Without a limit a page that stays open makes it grow without end
+_MAX_UNDO_STEPS: Final = 1000
+
+# Stands for the value of a parameter the device has not reported
+_ABSENT: Final = object()
 
 
 @dataclass(frozen=True)
@@ -73,7 +85,7 @@ class ConfigSession:
     @property
     def is_dirty(self) -> bool:
         """Return True if any parameter differs from the initial value."""
-        return self._current_values != self._initial_values
+        return bool(self.get_changes())
 
     def discard(self) -> None:
         """Discard all changes and revert to initial values."""
@@ -88,7 +100,8 @@ class ConfigSession:
             baseline=self._initial_values,
             current=self._current_values,
         )
-        return result
+        changes = self.get_changes()
+        return {param: change for param, change in result.items() if param in changes}
 
     def get_changes(self) -> dict[str, Any]:
         """
@@ -97,7 +110,9 @@ class ConfigSession:
         Suitable for passing directly to put_paramset.
         """
         return {
-            param: value for param, value in self._current_values.items() if self._initial_values.get(param) != value
+            param: value
+            for param, value in self._current_values.items()
+            if not _is_equal(a=self._initial_values.get(param), b=value)
         }
 
     def get_current_value(self, *, parameter: str) -> Any:
@@ -118,10 +133,30 @@ class ConfigSession:
         return True
 
     def reset_to_defaults(self) -> None:
-        """Reset all values to their DEFAULT from parameter descriptions."""
-        for param, pd in self._descriptions.items():
-            default = pd.get("DEFAULT")
-            if default is not None and param in self._current_values:
+        """
+        Reset the values to their DEFAULT from parameter descriptions.
+
+        Only visible parameters a user can change are reset. Schedules are kept: they
+        belong to the same paramset, but have their own editor.
+        """
+        for param, raw_pd in self._descriptions.items():
+            if (
+                param not in self._current_values
+                or (pd := get_usable_description(raw=raw_pd)) is None
+                or (default := pd.get("DEFAULT")) is None
+            ):
+                continue
+            if (
+                not is_parameter_writable(parameter_data=pd)
+                or not is_parameter_visible(parameter_data=pd)
+                or is_parameter_internal(parameter_data=pd)
+                or _is_schedule_parameter(parameter=param)
+            ):
+                continue
+            # An option is given by its name or by its index
+            if get_comparable(parameter_data=pd, value=default) != get_comparable(
+                parameter_data=pd, value=self._current_values[param]
+            ):
                 self.set(parameter=param, value=default)
 
     def set(self, *, parameter: str, value: Any) -> None:
@@ -130,9 +165,11 @@ class ConfigSession:
 
         Clears the redo stack since the user has diverged from the redo path.
         """
-        if (old_value := self._current_values.get(parameter)) == value:
+        if _is_equal(a=self._current_values.get(parameter), b=value):
             return
+        old_value = self._current_values.get(parameter, _ABSENT)
         self._undo_stack.append(_UndoEntry(parameter=parameter, old_value=old_value, new_value=value))
+        del self._undo_stack[:-_MAX_UNDO_STEPS]
         self._redo_stack.clear()
         self._current_values[parameter] = value
 
@@ -146,7 +183,10 @@ class ConfigSession:
             return False
         entry = self._undo_stack.pop()
         self._redo_stack.append(entry)
-        self._current_values[entry.parameter] = entry.old_value
+        if entry.old_value is _ABSENT:
+            self._current_values.pop(entry.parameter, None)
+        else:
+            self._current_values[entry.parameter] = entry.old_value
         return True
 
     def validate(self) -> dict[str, ValidationResult]:
@@ -189,6 +229,20 @@ class ConfigSession:
             if param_id not in result:
                 result[param_id] = ValidationResult(valid=False, reason=error_key)
         return result
+
+
+def _is_equal(*, a: Any, b: Any) -> bool:
+    """Return if two values are equal. Unlike in Python, a value that is no number equals itself."""
+    return bool(a == b) or (isinstance(a, float) and isinstance(b, float) and math.isnan(a) and math.isnan(b))
+
+
+def _is_schedule_parameter(*, parameter: str) -> bool:
+    """Return if a parameter is part of a schedule."""
+    return bool(
+        SCHEDULE_PATTERN.match(parameter)
+        or SCHEDULER_PROFILE_PATTERN.match(parameter)
+        or parameter.startswith("WEEK_PROGRAM")
+    )
 
 
 __all__ = tuple(

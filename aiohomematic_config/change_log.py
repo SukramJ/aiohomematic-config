@@ -1,11 +1,14 @@
 """Configuration change log for tracking paramset modifications."""
 
 from collections.abc import Mapping
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, fields
 from datetime import UTC, datetime
+import logging
 from typing import Any, Final
 
 from aiohomematic.const import ParameterData, ParameterType
+
+_LOGGER: Final = logging.getLogger(__name__)
 
 DEFAULT_MAX_ENTRIES: Final = 500
 # Stands for a text in a change diff
@@ -53,6 +56,21 @@ class ConfigChangeEntry:
     paramset_key: str
     changes: dict[str, dict[str, Any]]
     source: str
+
+
+def _get_entry(*, raw: Any) -> ConfigChangeEntry | None:
+    """Return the entry of a serialized dict, or None if it has another shape. Missing fields are empty."""
+    if not isinstance(raw, dict):
+        return None
+    changes = raw.get("changes", {})
+    texts = {field.name: raw.get(field.name, "") for field in fields(ConfigChangeEntry) if field.name != "changes"}
+    if (
+        not isinstance(changes, dict)
+        or not all(isinstance(change, dict) for change in changes.values())
+        or not all(isinstance(text, str) for text in texts.values())
+    ):
+        return None
+    return ConfigChangeEntry(changes=changes, **texts)
 
 
 class ConfigChangeLog:
@@ -119,28 +137,25 @@ class ConfigChangeLog:
         if channel_address:
             filtered = [e for e in filtered if e.channel_address.startswith(channel_address)]
         total = len(filtered)
-        result = list(reversed(filtered[-limit:]))
+        result = list(reversed(filtered[-limit:])) if limit > 0 else []
         return result, total
 
-    def load_entries(self, *, raw_entries: list[dict[str, Any]]) -> None:
-        """Load entries from serialized dicts (replaces existing)."""
-        loaded = [
-            ConfigChangeEntry(
-                timestamp=raw.get("timestamp", ""),
-                entry_id=raw.get("entry_id", ""),
-                interface_id=raw.get("interface_id", ""),
-                channel_address=raw.get("channel_address", ""),
-                device_name=raw.get("device_name", ""),
-                device_model=raw.get("device_model", ""),
-                paramset_key=raw.get("paramset_key", ""),
-                changes=raw.get("changes", {}),
-                source=raw.get("source", ""),
-            )
-            for raw in raw_entries
-        ]
-        if len(loaded) > self._max_entries:
-            loaded = loaded[-self._max_entries :]
-        self._entries = loaded
+    def load_entries(self, *, raw_entries: Any) -> None:
+        """
+        Load entries from serialized dicts (replaces existing).
+
+        They come from a file, so their shape is not certain. An entry that is of no use is left out, so that it does not make
+        the others, and every later change, unavailable.
+        """
+        if not isinstance(raw_entries, list):
+            _LOGGER.warning("The stored change history is no list and is discarded")  # i18n-log: ignore
+            self._entries = []
+            return
+        loaded = [entry for raw in raw_entries if (entry := _get_entry(raw=raw)) is not None]
+        if len(loaded) < len(raw_entries):
+            # i18n-log: ignore-next
+            _LOGGER.warning("Left out %i damaged entries of the change history", len(raw_entries) - len(loaded))
+        self._entries = loaded[-self._max_entries :]
 
     def to_dicts(self) -> list[dict[str, Any]]:
         """Serialize all entries for persistence."""

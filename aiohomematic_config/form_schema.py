@@ -38,6 +38,7 @@ from aiohomematic.parameter_tools import (
 from pydantic import BaseModel
 
 from aiohomematic_config.const import DEFAULT_LOCALE
+from aiohomematic_config.descriptions import get_comparable, get_usable_description
 from aiohomematic_config.grouping import ParameterGrouper
 from aiohomematic_config.labels import LabelResolver
 from aiohomematic_config.link_param_metadata import classify_link_parameter, get_time_presets
@@ -209,8 +210,9 @@ class FormSchemaGenerator:
         #    unless require_translation is False (e.g. for LINK paramsets)
         visible_params: dict[str, ParameterData] = {
             param_id: pd
-            for param_id, pd in descriptions.items()
-            if is_parameter_visible(parameter_data=pd)
+            for param_id, raw_pd in descriptions.items()
+            if (pd := get_usable_description(raw=raw_pd)) is not None
+            and is_parameter_visible(parameter_data=pd)
             and not is_parameter_internal(parameter_data=pd)
             and (is_parameter_readable(parameter_data=pd) or is_parameter_writable(parameter_data=pd))
             and not SCHEDULE_PATTERN.match(param_id)
@@ -251,7 +253,12 @@ class FormSchemaGenerator:
                 writable = is_parameter_writable(parameter_data=pd)
                 current = current_values.get(param_id)
                 default = pd.get("DEFAULT")
-                modified = current is not None and default is not None and current != default
+                modified = (
+                    current is not None
+                    and default is not None
+                    and get_comparable(parameter_data=pd, value=current)
+                    != get_comparable(parameter_data=pd, value=default)
+                )
                 param_type = pd.get("TYPE", ParameterType.EMPTY)
 
                 widget = determine_widget(parameter_data=pd)
