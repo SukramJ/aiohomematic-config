@@ -195,6 +195,8 @@ config = import_configuration(json_data=json_str)
 | `paramset_key`    | `str`            | Paramset key          |
 | `values`          | `dict[str, Any]` | Configuration values  |
 
+A file that was exported with any earlier release can be imported.
+
 ## ConfigChangeLog
 
 FIFO-capped log for tracking paramset modifications.

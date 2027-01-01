@@ -1,3 +1,9 @@
+# Version 2027.1.0 (2027-01-01)
+
+- `import_configuration` reads files that were exported with release 2026.2.1. They name the model `device_type`
+- `ConfigChangeLog.load_entries` leaves out a damaged entry and logs a warning, instead of refusing the whole history
+- `ConfigChangeLog.get_entries` returns no entries for a limit of 0, instead of all of them
+
 # Version 2026.12.2 (2026-12-31)
 
 - `build_change_diff` shows a changed text as `***`, because a text can be a code. With the new parameter
