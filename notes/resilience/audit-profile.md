@@ -29,11 +29,11 @@ aiohomematic-config is a library without a process, files or connections of its 
 
 ## Dependencies
 
-| Needs                                               | If it is gone at start                              | If it goes while running        | Code                                                     |
-| --------------------------------------------------- | --------------------------------------------------- | ------------------------------- | -------------------------------------------------------- |
-| openccu-data: link profiles and aliases             | file missing: no profiles; file damaged: not stated | same, for a type not loaded yet | `profile_store.py`                                       |
-| openccu-data through aiohomematic: texts, easymodes | technical names instead of texts, no profiles       | loaded once, stays              | `labels.py`, `form_schema.py`, `master_profile_store.py` |
-| aiohomematic: schedules of a device                 | -                                                   | the error reaches the caller    | `schedule_facade.py`                                     |
+| Needs                                               | If it is gone at start                                                     | If it goes while running        | Code                                                     |
+| --------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------- | -------------------------------------------------------- |
+| openccu-data: link profiles and aliases             | no profiles; a damaged file is logged and read again with the next request | same, for a type not loaded yet | `profile_store.py`                                       |
+| openccu-data through aiohomematic: texts, easymodes | technical names instead of texts, no profiles                              | loaded once, stays              | `labels.py`, `form_schema.py`, `master_profile_store.py` |
+| aiohomematic: schedules of a device                 | -                                                                          | the error reaches the caller    | `schedule_facade.py`                                     |
 
 Lower limits of both packages are in `pyproject.toml`; homematicip_local pins exact versions.
 
@@ -51,7 +51,7 @@ Lower limits of both packages are in `pyproject.toml`; homematicip_local pins ex
 | What grows with time or use   | Limit                                        | Code               |
 | ----------------------------- | -------------------------------------------- | ------------------ |
 | Entries of the change history | 500                                          | `change_log.py`    |
-| Undo steps of a session       | not stated; ends with the session            | `session.py`       |
+| Undo steps of a session       | 1000                                         | `session.py`       |
 | Loaded link profiles          | one entry per channel type that is asked for | `profile_store.py` |
 
 ## Checks that already run
@@ -60,7 +60,8 @@ Lower limits of both packages are in `pyproject.toml`; homematicip_local pins ex
 | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------ |
 | `tests/test_change_log.py`, `test_exporter.py`                | round trip, limit, missing fields, wrong version                                                      | -                                          |
 | `tests/test_old_releases.py`                                  | export and history written by the code of 2026.2.1, 2026.2.2, 2026.2.6 and 2026.12.1; damaged entries | the releases between them                  |
-| `tests/test_profile_store.py`, `test_master_profile_store.py` | real files of openccu-data, aliases, no path                                                          | a damaged file, several requests at once   |
+| `tests/test_profile_store.py`, `test_master_profile_store.py` | real files of openccu-data, aliases, no path                                                          | several requests at once                   |
+| `tests/test_damaged_data.py`                                  | damaged files, one unusable description or profile, sessions with absent and odd values               | values a JSON document cannot carry        |
 | `tests/test_session.py`                                       | undo, redo, diff, validation                                                                          | values that change on the device meanwhile |
 | Python 3.14, 3.14t and 3.15 in the workflow                   | the tests                                                                                             | the lower limits of the dependencies       |
 

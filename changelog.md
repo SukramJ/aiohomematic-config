@@ -3,6 +3,17 @@
 - `import_configuration` reads files that were exported with release 2026.2.1. They name the model `device_type`
 - `ConfigChangeLog.load_entries` leaves out a damaged entry and logs a warning, instead of refusing the whole history
 - `ConfigChangeLog.get_entries` returns no entries for a limit of 0, instead of all of them
+- A damaged file of link profiles, or a single profile of an unknown shape, no longer fails the request. The rest of
+  the profiles stays, a warning is logged, and a repaired file is read without a restart
+- A damaged file of receiver type aliases no longer prevents the import of the package
+- `FormSchemaGenerator` leaves out a parameter without a usable description, instead of failing the whole form.
+  An option that has its default value is no longer reported as modified
+- A profile is only reported as active if at least one of its values is known
+- `ConfigSession`: undo removes a parameter that had no value before, a value that is no number is no change, and a
+  session keeps the last 1000 steps
+- `ConfigSession.reset_to_defaults` only resets parameters that a form shows and a user can change. Schedules are kept
+- The climate schedule functions raise `ValueError` instead of `TypeError` for a device without a climate schedule,
+  like the other schedule functions
 
 # Version 2026.12.2 (2026-12-31)
 

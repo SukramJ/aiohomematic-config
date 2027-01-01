@@ -247,19 +247,19 @@ class TestGetClimateSchedule:
 
     @pytest.mark.asyncio
     async def test_raises_for_device_without_schedule(self) -> None:
-        """TypeError when device has no week_profile_data_point."""
+        """ValueError when device has no week_profile_data_point."""
         device = _make_device(wp_dp=None)
 
-        with pytest.raises(TypeError, match="does not support climate schedules"):
+        with pytest.raises(ValueError, match="does not support climate schedules"):
             await get_climate_schedule(device=device)
 
     @pytest.mark.asyncio
     async def test_raises_for_non_climate_device(self) -> None:
-        """TypeError when device has non-climate week profile."""
+        """ValueError when device has non-climate week profile."""
         wp_dp = _make_wp_dp()
         device = _make_device(wp_dp=wp_dp)
 
-        with pytest.raises(TypeError, match="does not support climate schedules"):
+        with pytest.raises(ValueError, match="does not support climate schedules"):
             await get_climate_schedule(device=device)
 
     @pytest.mark.asyncio
@@ -317,11 +317,11 @@ class TestSetClimateScheduleWeekday:
 
     @pytest.mark.asyncio
     async def test_raises_for_non_climate_device(self) -> None:
-        """TypeError when device has non-climate week profile."""
+        """ValueError when device has non-climate week profile."""
         wp_dp = _make_wp_dp()
         device = _make_device(wp_dp=wp_dp)
 
-        with pytest.raises(TypeError, match="does not support climate schedules"):
+        with pytest.raises(ValueError, match="does not support climate schedules"):
             await set_climate_schedule_weekday(
                 device=device,
                 profile="P1",
@@ -360,11 +360,11 @@ class TestSetClimateActiveProfile:
     """Tests for set_climate_active_profile."""
 
     def test_raises_for_non_climate_device(self) -> None:
-        """TypeError when device has non-climate week profile."""
+        """ValueError when device has non-climate week profile."""
         wp_dp = _make_wp_dp()
         device = _make_device(wp_dp=wp_dp)
 
-        with pytest.raises(TypeError, match="does not support climate schedules"):
+        with pytest.raises(ValueError, match="does not support climate schedules"):
             set_climate_active_profile(device=device, profile="P1")
 
     def test_sets_active_profile(self) -> None:

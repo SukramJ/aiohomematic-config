@@ -125,6 +125,8 @@ def _score_profile(
     current_values: dict[str, Any],
 ) -> int | None:
     """Score how well current values match a profile. None = no match."""
+    if all(current_values.get(param_name) is None for param_name in profile.params):
+        return None
     fixed_count = 0
 
     for param_name, constraint in profile.params.items():
