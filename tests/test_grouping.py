@@ -359,6 +359,25 @@ class TestMetadataParameterGroups:
 
         assert result[0].title == "Gruppe Eins"
 
+    def test_long_form_without_parameter_groups_keeps_sections(self) -> None:
+        """A long form is divided by topic, and each section has the order of the metadata."""
+        others = tuple(f"PARAM_{index}" for index in range(9, 0, -1))
+        order = ("TEMPERATURE_OFFSET", "SHOW_WEEKDAY", *others, "TEMPERATURE_MINIMUM")
+        ch_meta = ChannelMetadata(
+            channel_type="TEST_CH",
+            sender_types={"_MASTER": SenderTypeMetadata(parameter_order=order)},
+        )
+        with patch("aiohomematic_config.grouping.get_channel_metadata", return_value=ch_meta):
+            result = ParameterGrouper(locale="en").group(
+                descriptions={param: _simple_param() for param in sorted(order)}, channel_type="TEST_CH"
+            )
+
+        assert {group.id: group.parameters for group in result} == {
+            "temperature": ("TEMPERATURE_OFFSET", "TEMPERATURE_MINIMUM"),
+            "display": ("SHOW_WEEKDAY",),
+            "other": others,
+        }
+
     def test_metadata_group_skips_missing_params(self) -> None:
         """Group definitions referencing missing parameters should skip them."""
         grouper = ParameterGrouper(locale="en")

@@ -8,6 +8,8 @@
 - A damaged file of receiver type aliases no longer prevents the import of the package
 - `FormSchemaGenerator` leaves out a parameter without a usable description, instead of failing the whole form.
   An option that has its default value is no longer reported as modified
+- A form with more than 10 parameters keeps its sections by topic if the CCU WebUI defines only an order. Each section
+  has that order
 - A profile is only reported as active if at least one of its values is known
 - `ConfigSession`: undo removes a parameter that had no value before, a value that is no number is no change, and a
   session keeps the last 1000 steps
