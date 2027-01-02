@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name        = "aiohomematic-config"
 dynamic = ["version"]
-license     = {text = "MIT License"}
+license     = "MIT"
 description = "Presentation-layer library for Homematic device configuration UI."
 readme      = "README.md"
 authors     = [
@@ -16,7 +16,6 @@ classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Intended Audience :: End Users/Desktop",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
     "Natural Language :: English",
     "Natural Language :: German",
     "Operating System :: OS Independent",
